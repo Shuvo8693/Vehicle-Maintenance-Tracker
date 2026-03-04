@@ -1,9 +1,17 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+val keystoreProperties = Properties()          // import this extensions
+val keystorePropertiesFile = rootProject.file("key.properties")
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(keystorePropertiesFile.inputStream())
+}
+
 
 android {
     namespace = "com.example.vehicle_maintainace_tracker"
@@ -30,12 +38,22 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
     }
-
+    //=========== This one for keystore purpose =================
+    signingConfigs {
+        create("release") {
+            keyAlias = keystoreProperties["keyAlias"].toString()
+            keyPassword = keystoreProperties["keyPassword"].toString()
+            storeFile = if (keystoreProperties["storeFile"] != null) file(keystoreProperties["storeFile"].toString()) else null
+            storePassword = keystoreProperties["storePassword"].toString()
+        }
+    }
+   //=========== This one for keystore purpose =================
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = true        // ✅ must be true if shrinkResources is on
+            isShrinkResources = true      // ✅ these two always go together
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
